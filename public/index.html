@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexusP2P · Préstamos y Billetera Digital</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- PANTALLA DE INICIO DE SESIÓN Y REGISTRO -->
+  <div id="authView" class="auth-shell">
+    <div class="auth-panel">
+      <div class="auth-info">
+        <div class="brand-row">
+          <div class="brand-mark">N</div>
+          <div>
+            <h1>NexusP2P</h1>
+            <p>Billetera Digital &amp; Préstamos Colaborativos</p>
+          </div>
+        </div>
+
+        <h2>Entiende en todo momento de dónde sale tu dinero y hacia dónde viaja.</h2>
+        <p class="lead">
+          Recarga tu billetera desde tus cuentas bancarias, solicita préstamos con tasa clara según tu perfil o invierte en solicitudes de otras personas recibiendo capital más intereses.
+        </p>
+
+        <div class="demo-panel">
+          <div class="demo-panel-head">
+            <span>Entrar con una cuenta de demostración (1 clic)</span>
+            <small>Clave demo: 123456</small>
+          </div>
+          <div id="demoAccountsList" class="demo-grid-4"></div>
+        </div>
+      </div>
+
+      <div class="auth-form-card">
+        <div class="segmented">
+          <button id="btnShowLogin" class="seg-btn active" type="button">Iniciar sesión</button>
+          <button id="btnShowRegister" class="seg-btn" type="button">Crear cuenta</button>
+        </div>
+
+        <div id="authAlert" class="notice hidden"></div>
+
+        <form id="formLogin" class="stack">
+          <label>
+            Correo electrónico o Cédula / RIF
+            <input type="text" id="loginIdentificador" placeholder="Ej: abdul.abujock@mail.com o V-19402811" required />
+          </label>
+          <label>
+            Contraseña
+            <input type="password" id="loginPassword" placeholder="Escribe tu contraseña" required />
+          </label>
+          <button type="submit" class="btn btn-primary btn-full">Entrar a mi cuenta</button>
+        </form>
+
+        <form id="formRegister" class="stack hidden">
+          <label>
+            Nombre completo
+            <input type="text" id="regNombre" placeholder="Ej: Sofía Márquez" required />
+          </label>
+          <label>
+            Documento de identidad (Cédula o RIF)
+            <div class="doc-input-group">
+              <select id="regCedulaTipo" aria-label="Tipo de documento" required>
+                <option value="V">V - Venezolano</option>
+                <option value="E">E - Extranjero</option>
+                <option value="J">J - Jurídico</option>
+                <option value="G">G - Gubernamental</option>
+                <option value="P">P - Pasaporte</option>
+              </select>
+              <input
+                type="text"
+                id="regCedulaNum"
+                inputmode="numeric"
+                autocomplete="off"
+                placeholder="Solo números (ej: 29100200)"
+                maxlength="10"
+                pattern="[0-9]{6,10}"
+                required
+              />
+            </div>
+          </label>
+          <label>
+            ¿Qué harás en la plataforma?
+            <select id="regRol">
+              <option value="4">Ambos (Pedir préstamos e Invertir)</option>
+              <option value="2">Solo pedir préstamos (Solicitante)</option>
+              <option value="3">Solo invertir dinero (Inversionista)</option>
+            </select>
+          </label>
+          <label>
+            Correo electrónico
+            <input type="email" id="regEmail" placeholder="sofia@correo.com" required />
+          </label>
+          <label>
+            Contraseña
+            <input type="password" id="regPassword" placeholder="Mínimo 4 caracteres" required />
+          </label>
+          <div class="info-strip" style="font-size:0.79rem;padding:8px 11px">
+            Tu perfil crediticio inicia automáticamente en <strong>Nivel B (15%)</strong> y mejora según tu historial de pagos.
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Crear mi cuenta y billetera ($0.00)</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- APLICACIÓN PRINCIPAL -->
+  <div id="appView" class="shell hidden">
+    <aside class="sidebar">
+      <div>
+        <div class="brand-row compact">
+          <div class="brand-mark">N</div>
+          <div>
+            <strong>NexusP2P</strong>
+            <small>Finanzas Colaborativas</small>
+          </div>
+        </div>
+
+        <nav class="nav-list">
+          <button class="nav-link active" data-page="page-inicio">Inicio</button>
+          <button class="nav-link" data-page="page-billetera">Mi Billetera</button>
+          <button class="nav-link" data-page="page-prestamos">Mis Préstamos y Pagos</button>
+          <button class="nav-link" data-page="page-invertir">Invertir en Otros</button>
+          <button id="navReportes" class="nav-link hidden" data-page="page-reportes">Reportes y Actividad</button>
+        </nav>
+      </div>
+
+      <div id="boxSidebarAdmin" class="sidebar-bottom hidden">
+        <a href="/api/pdf/guia-proyecto" target="_blank" class="btn btn-outline btn-full">Guía del Proyecto (PDF)</a>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="header">
+        <div class="user-chip">
+          <div id="userAvatar" class="avatar">U</div>
+          <div>
+            <div class="user-line">
+              <span class="muted-xs">Sesión activa:</span>
+              <strong id="topUserName">Usuario</strong>
+              <span id="topUserRole" class="tag tag-blue">ROL</span>
+            </div>
+            <small id="topUserSub" class="muted">Nivel</small>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <div class="balance-box">
+            <span>En tu Billetera:</span>
+            <strong id="topWalletBalance">$0.00</strong>
+          </div>
+          <div id="topReservedBox" class="reserved-box hidden">
+            <span>Reservado en inversiones:</span>
+            <strong id="topReservedBalance">$0.00</strong>
+          </div>
+          <div class="demo-switcher-wrap">
+            <label for="quickUserSwitch">Modo Demo:</label>
+            <select id="quickUserSwitch" class="select-compact" title="Cambiar rápido de usuario para pruebas"></select>
+          </div>
+          <button id="btnLogout" class="btn btn-ghost">Cerrar sesión</button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <div id="appAlert" class="notice hidden"></div>
+
+        <!-- 1. INICIO (100% PERSONAL DEL USUARIO ACTIVO) -->
+        <section id="page-inicio" class="page active">
+          <div class="section-head">
+            <div>
+              <h2 id="inicioWelcomeTitle">Tu Resumen Personal</h2>
+              <p>Todo lo que ves aquí pertenece a tu cuenta activa. Usa los botones rápidos para mover tu dinero.</p>
+            </div>
+          </div>
+
+          <!-- Alertas accionables prioritarias para el usuario recurrente -->
+          <div id="inicioAlertasUrgentes" class="alerts-stack hidden"></div>
+
+          <div id="kpiGrid" class="stats-grid-4"></div>
+
+          <!-- Mapa visual colapsable de cómo viaja el dinero en la plataforma -->
+          <div id="cardGuiaRapida" class="card mt-20">
+            <div class="card-top">
+              <div>
+                <h3>¿Cómo viaja el dinero en NexusP2P?</h3>
+                <span class="muted">Toca cualquier paso para ir directo</span>
+              </div>
+              <button type="button" id="btnToggleGuia" class="btn btn-outline btn-sm">Ocultar guía</button>
+            </div>
+            <div id="journeyStepsBody" class="journey-steps-grid">
+              <button type="button" class="step-card" onclick="irAPagina('page-billetera')">
+                <span class="step-num">Paso 1</span>
+                <strong>Tu Banco → Tu Billetera</strong>
+                <p>Vinculas tu cuenta Zelle, Banesco o Binance y cargas saldo en dólares a tu billetera digital.</p>
+              </button>
+              <button type="button" class="step-card" onclick="irAPagina('page-prestamos')">
+                <span class="step-num">Paso 2</span>
+                <strong>Pides un Préstamo</strong>
+                <p>Publicas cuánto necesitas. El sistema calcula tu interés según tu nivel de riesgo.</p>
+              </button>
+              <button type="button" class="step-card" onclick="irAPagina('page-invertir')">
+                <span class="step-num">Paso 3</span>
+                <strong>Otros Invierten → Desembolso</strong>
+                <p>Otros usuarios cubren el 100% desde sus billeteras y el dinero pasa directo a tu billetera.</p>
+              </button>
+              <button type="button" class="step-card" onclick="irAPagina('page-prestamos')">
+                <span class="step-num">Paso 4</span>
+                <strong>Pagas Cuotas → Inversores</strong>
+                <p>Pagas completo o parcial desde tu billetera; el sistema liquida moras y reparte ganancias a cada inversor.</p>
+              </button>
+            </div>
+          </div>
+
+          <div class="two-cols mt-20">
+            <div class="card">
+              <div class="card-top">
+                <h3>Tus préstamos e inversiones activas</h3>
+              </div>
+              <div id="inicioActividadPropia" class="list-stack"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-top">
+                <h3>Tus últimos movimientos de billetera</h3>
+                <button type="button" class="btn btn-outline btn-sm" onclick="irAPagina('page-billetera')">Ver todos</button>
+              </div>
+              <div id="inicioMovimientosList" class="list-stack"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. MI BILLETERA (100% PERSONAL: SOLO TUS CUENTAS Y TU SALDO) -->
+        <section id="page-billetera" class="page">
+          <div class="section-head">
+            <div>
+              <h2>Mi Billetera y Mis Cuentas Bancarias</h2>
+              <p>Primero vincula tus propias cuentas (Paso 1) y luego úsalas para meter o retirar dinero de tu billetera (Paso 2).</p>
+            </div>
+          </div>
+
+          <div class="two-cols">
+            <!-- PASO 1: VINCULAR MIS CUENTAS -->
+            <div class="card">
+              <div class="card-top">
+                <h3>Paso 1 · Vincular una cuenta mía</h3>
+              </div>
+              <form id="formMetodoUsuario" class="stack">
+                <div class="owner-banner">
+                  Titular de la cuenta: <strong id="mpTitularDisplay">Usuario</strong>
+                </div>
+                <label>
+                  ¿Qué canal oficial de la plataforma vas a usar?
+                  <select id="mpPlataforma" required></select>
+                </label>
+                <div id="camposMetodoDinamicos" class="stack"></div>
+                <button type="submit" class="btn btn-secondary">Guardar en mis cuentas</button>
+              </form>
+
+              <div class="sub-divider">
+                <strong>Mis cuentas vinculadas actualmente:</strong>
+                <div id="misCuentasList" class="list-stack mt-10"></div>
+              </div>
+            </div>
+
+            <!-- PASO 2: METER O SACAR DINERO -->
+            <div class="card">
+              <div class="card-top">
+                <h3>Paso 2 · Meter o sacar dinero de mi billetera</h3>
+              </div>
+
+              <div class="segmented mb-12">
+                <button type="button" id="btnModoDeposito" class="seg-btn active">Meter dinero (+ Recargar)</button>
+                <button type="button" id="btnModoRetiro" class="seg-btn">Sacar dinero (- Retirar)</button>
+              </div>
+
+              <div id="billeteraSinCuentasNotice" class="warn-strip hidden">
+                Todavía no tienes ninguna cuenta bancaria vinculada. Registra una primero en el <strong>Paso 1 (a la izquierda)</strong> para tener de dónde meter o a dónde sacar tu dinero.
+              </div>
+
+              <form id="formBilletera" class="stack">
+                <input type="hidden" id="billeteraTipo" value="CREDITO" />
+                <label id="labelCuentaBilletera">
+                  ¿Desde cuál de tus cuentas sale el dinero?
+                  <select id="billeteraMetodoUsuario" required></select>
+                </label>
+                <label>
+                  Monto en dólares ($ USD)
+                  <input type="number" id="billeteraMonto" step="0.01" min="1" value="200" required />
+                </label>
+                <label>
+                  Nota personal (opcional)
+                  <input type="text" id="billeteraDescripcion" placeholder="Ej: Ahorros para invertir o pagar cuota" />
+                </label>
+
+                <!-- RUTA VISUAL DEL DINERO -->
+                <div id="flowBoxBilletera" class="flow-box"></div>
+
+                <button type="submit" id="btnSubmitBilletera" class="btn btn-primary">Confirmar recarga a mi billetera</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="card mt-20">
+            <div class="card-top">
+              <h3>Historial de entradas y salidas de MI billetera</h3>
+              <a id="btnMiEstadoCuentaPdf" href="#" target="_blank" class="btn btn-outline btn-sm">Descargar mi estado de cuenta (PDF)</a>
+            </div>
+            <div class="filter-bar mb-12">
+              <div class="segmented" style="max-width:340px">
+                <button type="button" class="seg-btn active" data-mov-tipo="TODOS">Todos</button>
+                <button type="button" class="seg-btn" data-mov-tipo="CREDITO">Entradas (+)</button>
+                <button type="button" class="seg-btn" data-mov-tipo="DEBITO">Salidas (-)</button>
+              </div>
+              <input type="text" id="filtroMovBuscar" class="filter-search" placeholder="Buscar por concepto, método o referencia..." />
+            </div>
+            <div class="table-scroll">
+              <table id="tablaMisMovimientos">
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Movimiento</th>
+                    <th>De dónde vino / A dónde fue</th>
+                    <th>Monto</th>
+                    <th>Tu saldo (Antes → Después)</th>
+                    <th>Comprobante</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. MIS PRÉSTAMOS Y PAGOS (SOLO LO MÍO) -->
+        <section id="page-prestamos" class="page">
+          <div class="section-head">
+            <div>
+              <h2>Mis Préstamos y Pago de Cuotas</h2>
+              <p>Pide financiamiento para ti, revisa cuánto han cubierto los inversionistas y paga tus propias cuotas.</p>
+            </div>
+          </div>
+
+          <div class="two-cols">
+            <!-- PEDIR PRÉSTAMO -->
+            <div class="card">
+              <div class="card-top">
+                <h3>Pedir un préstamo para mí</h3>
+              </div>
+
+              <div id="prestamoRolBloqueado" class="warn-strip hidden"></div>
+
+              <form id="formPrestamo" class="stack">
+                <div class="owner-banner">
+                  Solicitante: <strong id="prestamoSolicitanteDisplay">Usuario</strong>
+                </div>
+                <label>
+                  ¿Para qué usarás el dinero?
+                  <input type="text" id="prestamoProposito" placeholder="Ej: Compra de mercancía, remodelación o equipos" required />
+                </label>
+                <div class="grid-2-tight">
+                  <label>
+                    Monto que necesitas ($ USD)
+                    <input type="number" id="prestamoMonto" step="0.01" min="50" value="600" required />
+                  </label>
+                  <label>
+                    En cuántas cuotas mensuales
+                    <input type="number" id="prestamoPlazo" min="1" max="36" value="3" required />
+                  </label>
+                </div>
+
+                <!-- RUTA VISUAL DEL PRÉSTAMO -->
+                <div id="flowBoxPrestamo" class="flow-box"></div>
+
+                <button type="submit" class="btn btn-primary">Publicar mi solicitud de préstamo</button>
+              </form>
+            </div>
+
+            <!-- PAGAR MIS CUOTAS -->
+            <div class="card">
+              <div class="card-top">
+                <h3>Pagar mis cuotas pendientes</h3>
+              </div>
+
+              <div id="sinCuotasPropiasNotice" class="info-strip hidden"></div>
+
+              <div id="panelPagoCuotasPropias">
+                <form id="formPagoCuota" class="stack">
+                  <label>
+                    Selecciona cuál de tus cuotas vas a pagar
+                    <select id="pagoIdCuota" required></select>
+                  </label>
+
+                  <div class="segmented">
+                    <button type="button" id="btnModoPagoTotal" class="seg-btn active">Pagar cuota completa</button>
+                    <button type="button" id="btnModoPagoParcial" class="seg-btn">Hacer abono parcial</button>
+                  </div>
+
+                  <label>
+                    Monto a descontar de tu billetera ($ USD)
+                    <input type="number" id="pagoMontoAbono" step="0.01" min="1" required />
+                  </label>
+
+                  <!-- RUTA VISUAL DEL PAGO DE CUOTA -->
+                  <div id="flowBoxPagoCuota" class="flow-box"></div>
+
+                  <button type="submit" class="btn btn-primary">Pagar desde mi billetera</button>
+                </form>
+
+                <div class="simulador-box mt-14">
+                  <div>
+                    <strong>Simulador Académico (Prueba de Moras):</strong>
+                    <p>Si necesitas demostrarle al profesor qué pasa cuando te atrasas, pulsa aquí para agregar 5 días de mora a la cuota seleccionada.</p>
+                  </div>
+                  <button type="button" id="btnSimularMora" class="btn btn-danger-soft btn-sm">Simular +5 días de atraso</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mt-20">
+            <div class="card-top">
+              <h3>Estado de mis solicitudes y préstamos</h3>
+            </div>
+            <div id="misPrestamosGrid" class="cards-grid"></div>
+          </div>
+
+          <div class="two-cols mt-20">
+            <div class="card">
+              <div class="card-top">
+                <h3>Cronograma de mis cuotas</h3>
+              </div>
+              <div class="table-scroll">
+                <table id="tablaMisCuotas">
+                  <thead>
+                    <tr>
+                      <th>Préstamo</th>
+                      <th>Cuota</th>
+                      <th>Vencimiento</th>
+                      <th>Cuota</th>
+                      <th>Abonado</th>
+                      <th>Mora</th>
+                      <th>Pendiente hoy</th>
+                      <th>Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-top">
+                <h3>Mis facturas pagadas (Renglones Mora / Cuota)</h3>
+              </div>
+              <div class="table-scroll">
+                <table id="tablaMisFacturas">
+                  <thead>
+                    <tr>
+                      <th>Factura</th>
+                      <th>Modalidad</th>
+                      <th>Total</th>
+                      <th>Cómo se dividió tu pago</th>
+                      <th>PDF</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. INVERTIR EN OTROS (SOLO PRÉSTAMOS DE OTRAS PERSONAS) -->
+        <section id="page-invertir" class="page">
+          <div class="section-head">
+            <div>
+              <h2>Invertir en Préstamos de Otras Personas</h2>
+              <p>Aporta dinero desde tu billetera para financiar solicitudes abiertas y recibe capital + intereses en cada cuota que paguen.</p>
+            </div>
+          </div>
+
+          <div id="invertirRolBloqueado" class="warn-strip hidden mb-16"></div>
+          <div id="avisoPrestamosPropiosEnInvertir" class="info-strip hidden mb-16"></div>
+
+          <!-- Préstamos ya al 100% listos para ejecutar desembolso -->
+          <div id="bloqueListosDesembolsar" class="card mb-16 hidden">
+            <div class="card-top">
+              <h3>Préstamos al 100% listos para transferir fondos (Desembolso)</h3>
+            </div>
+            <div id="gridListosDesembolsar" class="cards-grid"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-top">
+              <h3>Solicitudes de otras personas buscando inversionistas</h3>
+            </div>
+            <div class="filter-bar mb-12">
+              <select id="filtroInvRiesgo" class="filter-select">
+                <option value="">Todos los niveles de riesgo</option>
+                <option value="Nivel A">Solo Nivel A (Bajo riesgo)</option>
+                <option value="Nivel B">Solo Nivel B (Riesgo moderado)</option>
+                <option value="Nivel C">Solo Nivel C (Alto rendimiento)</option>
+              </select>
+              <select id="filtroInvPlazo" class="filter-select">
+                <option value="">Cualquier plazo</option>
+                <option value="3">Hasta 3 cuotas</option>
+                <option value="6">Hasta 6 cuotas</option>
+                <option value="12">Hasta 12 cuotas</option>
+              </select>
+              <input type="text" id="filtroInvBuscar" class="filter-search" placeholder="Buscar por solicitante o propósito..." />
+            </div>
+            <div id="oportunidadesCardsGrid" class="cards-grid"></div>
+          </div>
+
+          <div class="two-cols mt-20">
+            <div class="card">
+              <div class="card-top">
+                <h3>Mis inversiones realizadas</h3>
+              </div>
+              <div class="table-scroll">
+                <table id="tablaMisInversiones">
+                  <thead>
+                    <tr>
+                      <th>Préstamo y Solicitante</th>
+                      <th>Invertido</th>
+                      <th>Participación</th>
+                      <th>Ya recuperado</th>
+                      <th>Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-top">
+                <h3>Ganancias acreditadas en mi billetera</h3>
+              </div>
+              <div class="table-scroll">
+                <table id="tablaMisLiquidaciones">
+                  <thead>
+                    <tr>
+                      <th>Origen</th>
+                      <th>Desglose (Cap + Int + Mora)</th>
+                      <th>Comisión (5%)</th>
+                      <th>Entró a mi billetera</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. REPORTES, MONITOR GLOBAL Y VISTAS SQL (EVALUACIÓN DEL PROFESOR) -->
+        <section id="page-reportes" class="page">
+          <div class="section-head">
+            <div>
+              <h2>Reportes PDF y Actividad de la Plataforma</h2>
+              <p>Descarga estados de cuenta y reportes en PDF, o revisa el resumen general de operaciones.</p>
+            </div>
+          </div>
+
+          <div class="segmented segmented-3 mb-16">
+            <button type="button" class="seg-btn active" data-rep-tab="rep-pdfs">1. Filtros y Reportes PDF</button>
+            <button type="button" class="seg-btn" data-rep-tab="rep-global">2. Actividad Global</button>
+            <button type="button" class="seg-btn" data-rep-tab="rep-sql">3. Consultas de Auditoría</button>
+          </div>
+
+          <!-- SUB-TAB 1: FILTROS Y PDFS -->
+          <div id="rep-pdfs" class="rep-panel active">
+            <div class="card">
+              <form id="formFiltros" class="inline-form">
+                <label>
+                  Monto mínimo ($ USD)
+                  <input type="number" id="filtroMinMonto" step="0.01" min="0" value="0" />
+                </label>
+                <label>
+                  Usuario solicitante
+                  <select id="filtroUsuario">
+                    <option value="">Todos los usuarios</option>
+                  </select>
+                </label>
+                <label>
+                  Fecha desde
+                  <input type="date" id="filtroFechaDesde" />
+                </label>
+                <label>
+                  Fecha hasta
+                  <input type="date" id="filtroFechaHasta" />
+                </label>
+                <div class="btn-group">
+                  <button type="submit" class="btn btn-primary">Aplicar filtro</button>
+                  <button type="button" id="btnLimpiarFiltros" class="btn btn-outline">Limpiar</button>
+                </div>
+              </form>
+
+              <div class="pdf-links">
+                <span class="muted">Descargar PDF:</span>
+                <a id="linkPdfTodos" href="/api/pdf/resumen?seccion=todos" target="_blank" class="btn btn-primary btn-sm">Resumen Conjunto Completo</a>
+                <a id="linkPdfPrestamos" href="/api/pdf/resumen?seccion=prestamos" target="_blank" class="btn btn-outline btn-sm">Solo Préstamos</a>
+                <a id="linkPdfInversiones" href="/api/pdf/resumen?seccion=inversiones" target="_blank" class="btn btn-outline btn-sm">Solo Inversiones</a>
+                <a id="linkPdfPagos" href="/api/pdf/resumen?seccion=pagos" target="_blank" class="btn btn-outline btn-sm">Solo Pagos</a>
+                <a id="linkPdfComisiones" href="/api/pdf/resumen?seccion=comisiones" target="_blank" class="btn btn-outline btn-sm">Comisiones por Tasa</a>
+              </div>
+            </div>
+
+            <div class="card mt-20">
+              <div class="card-top">
+                <h3>Préstamos filtrados y descarga de expedientes</h3>
+              </div>
+              <div class="table-scroll">
+                <table id="tablaVistaReporte">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Solicitante</th>
+                      <th>Pedido</th>
+                      <th>Pagado</th>
+                      <th>Pendiente</th>
+                      <th>Mora</th>
+                      <th>Comisión</th>
+                      <th>Estado</th>
+                      <th>PDF</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-TAB 2: MONITOR GLOBAL -->
+          <div id="rep-global" class="rep-panel hidden">
+            <div class="card">
+              <div class="card-top">
+                <h3>Billeteras y saldos de todos los usuarios registrados</h3>
+              </div>
+              <div class="table-scroll">
+                <table id="tablaGlobalBilleteras">
+                  <thead>
+                    <tr>
+                      <th>Usuario</th>
+                      <th>Rol</th>
+                      <th>Nivel / Tasa</th>
+                      <th>Saldo en Billetera</th>
+                      <th>Reservado en Fondeos</th>
+                      <th>Cuentas Registradas</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card mt-20">
+              <div class="card-top">
+                <h3>Todas las facturas y renglones de la plataforma (Mora vs Cuota)</h3>
+              </div>
+              <div class="table-scroll">
+                <table id="tablaGlobalFacturas">
+                  <thead>
+                    <tr>
+                      <th>Recibo</th>
+                      <th>Pagador y Préstamo</th>
+                      <th>Modalidad</th>
+                      <th>Total Pagado</th>
+                      <th>Desglose del Pago (Renglones)</th>
+                      <th>PDF</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-TAB 3: VISTAS SQL EN VIVO -->
+          <div id="rep-sql" class="rep-panel hidden">
+            <div class="card">
+              <div class="card-top">
+                <h3>Vista 1: <code>vw_solicitudes_pendientes</code></h3>
+                <span class="tag tag-amber">Solicitudes por cubrir o aprobar</span>
+              </div>
+              <div class="table-scroll" id="wrapSqlVista1"></div>
+            </div>
+
+            <div class="card mt-20">
+              <div class="card-top">
+                <h3>Vista 2: <code>vw_historial_movimientos_bancarios</code></h3>
+                <span class="tag tag-green">Trazabilidad completa de débitos y créditos</span>
+              </div>
+              <div class="table-scroll" id="wrapSqlVista2"></div>
+            </div>
+
+            <div class="card mt-20">
+              <div class="card-top">
+                <h3>Vista 3: <code>vw_reporte_general_plataforma</code></h3>
+                <span class="tag tag-blue">Vista generadora de reportes con WHERE</span>
+              </div>
+              <div class="table-scroll" id="wrapSqlVista3"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIRMACIÓN ANTES DE MOVER DINERO -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="confirmModalTitle">Confirmar operación</h3>
+        <button type="button" id="btnConfirmClose" class="modal-close" aria-label="Cerrar">&times;</button>
+      </div>
+      <p id="confirmModalSubtitle" class="muted" style="margin-bottom:12px;font-size:0.86rem"></p>
+      <div id="confirmModalDetails" class="confirm-details"></div>
+      <div class="modal-actions">
+        <button type="button" id="btnConfirmCancel" class="btn btn-outline">Cancelar</button>
+        <button type="button" id="btnConfirmOk" class="btn btn-primary">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
